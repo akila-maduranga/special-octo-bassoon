@@ -119,7 +119,7 @@ export default function Home() {
             </div>
             <div style={{ textAlign: 'center' }}>
               <h3>Click or drag to upload video</h3>
-              <p style={{ color: 'rgba(255,255,255,0.5)', marginTop: '0.5rem' }}>MP4, MOV, or WEBM up to 100MB</p>
+              <p style={{ color: 'rgba(255,255,255,0.5)', marginTop: '0.5rem' }}>MP4, MOV, or WEBM</p>
             </div>
             <input 
               type="file" 
