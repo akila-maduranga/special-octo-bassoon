@@ -33,10 +33,11 @@ export async function POST(req) {
 
     const data = await response.json();
     
-    // Generate SRT content from segments
-    const srtContent = generateSRT(data.words || data.segments || []);
+    // Generate SRT content from segments (prefer segments over words for professional look)
+    const segments = data.segments || data.words || [];
+    const srtContent = generateSRT(segments);
 
-    return NextResponse.json({ srt: srtContent, segments: data.words || data.segments || [], text: data.text });
+    return NextResponse.json({ srt: srtContent, segments: segments, text: data.text });
   } catch (error) {
     console.error("Transcription error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
