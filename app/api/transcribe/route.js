@@ -33,33 +33,36 @@ export async function POST(req) {
 
     const data = await response.json();
     
-    // Generate VTT content from segments
-    const vttContent = generateVTT(data.words || data.segments || []);
+    // Generate SRT content from segments
+    const srtContent = generateSRT(data.words || data.segments || []);
 
-    return NextResponse.json({ vtt: vttContent, text: data.text });
+    return NextResponse.json({ srt: srtContent, segments: data.words || data.segments || [], text: data.text });
   } catch (error) {
     console.error("Transcription error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
-function generateVTT(segments) {
-  let vtt = "WEBVTT\n\n";
+function generateSRT(segments) {
+  let srt = "";
 
   segments.forEach((segment, index) => {
-    const start = formatTime(segment.start);
-    const end = formatTime(segment.end);
+    const start = formatTimeSRT(segment.start);
+    const end = formatTimeSRT(segment.end);
     const text = segment.text || segment.word;
 
-    vtt += `${index + 1}\n${start} --> ${end}\n${text}\n\n`;
+    srt += `${index + 1}\n${start} --> ${end}\n${text}\n\n`;
   });
 
-  return vtt;
+  return srt;
 }
 
-function formatTime(seconds) {
-  const date = new Date(null);
+function formatTimeSRT(seconds) {
+  const date = new Date(0);
   date.setSeconds(seconds);
-  const ms = Math.floor((seconds % 1) * 1000);
-  return date.toISOString().substr(11, 8) + "." + ms.toString().padStart(3, "0");
+  const hours = Math.floor(seconds / 3600).toString().padStart(2, "0");
+  const mins = Math.floor((seconds % 3600) / 60).toString().padStart(2, "0");
+  const secs = Math.floor(seconds % 60).toString().padStart(2, "0");
+  const ms = Math.floor((seconds % 1) * 1000).toString().padStart(3, "0");
+  return `${hours}:${mins}:${secs},${ms}`;
 }

@@ -8,6 +8,9 @@ export default function Home() {
   const [file, setFile] = useState(null);
   const [videoUrl, setVideoUrl] = useState(null);
   const [vttUrl, setVttUrl] = useState(null);
+  const [srtUrl, setSrtUrl] = useState(null);
+  const [segments, setSegments] = useState([]);
+  const [currentTime, setCurrentTime] = useState(0);
   const [status, setStatus] = useState("idle"); // idle, processing, transcribing, completed, error
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
@@ -25,10 +28,28 @@ export default function Home() {
       setFile(selectedFile);
       setVideoUrl(URL.createObjectURL(selectedFile));
       setVttUrl(null);
+      setSrtUrl(null);
+      setSegments([]);
       setStatus("idle");
       setError(null);
     }
   };
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const handleTimeUpdate = () => {
+      setCurrentTime(video.currentTime);
+    };
+
+    video.addEventListener("timeupdate", handleTimeUpdate);
+    return () => video.removeEventListener("timeupdate", handleTimeUpdate);
+  }, [videoUrl]);
+
+  const activeSegment = segments.find(
+    (s) => currentTime >= s.start && currentTime <= s.end
+  );
 
   const processVideo = async () => {
     if (!file) return;
@@ -58,9 +79,10 @@ export default function Home() {
         throw new Error(data.error || "Transcription failed");
       }
 
-      // 3. Create VTT Blob URL
-      const vttBlob = new Blob([data.vtt], { type: "text/vtt" });
-      setVttUrl(URL.createObjectURL(vttBlob));
+      // 3. Create SRT Blob URL
+      const srtBlob = new Blob([data.srt], { type: "text/plain" });
+      setSrtUrl(URL.createObjectURL(srtBlob));
+      setSegments(data.segments);
       
       setStatus("completed");
       setProgress(100);
@@ -112,16 +134,15 @@ export default function Home() {
             <div className="video-container">
               <video ref={videoRef} controls crossOrigin="anonymous">
                 <source src={videoUrl} type={file.type} />
-                {vttUrl && (
-                  <track 
-                    kind="subtitles" 
-                    src={vttUrl} 
-                    srcLang="en" 
-                    label="English" 
-                    default 
-                  />
-                )}
               </video>
+              
+              {activeSegment && (
+                <div className="subtitle-overlay">
+                  <div className="subtitle-text">
+                    {activeSegment.text || activeSegment.word}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="progress-container">
@@ -165,12 +186,12 @@ export default function Home() {
             </div>
 
             <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-               <button className="btn" style={{ background: 'rgba(255,255,255,0.1)' }} onClick={() => { setVideoUrl(null); setFile(null); setStatus("idle"); }}>
+               <button className="btn" style={{ background: 'rgba(255,255,255,0.1)' }} onClick={() => { setVideoUrl(null); setFile(null); setStatus("idle"); setSegments([]); }}>
                 Change Video
               </button>
-              {vttUrl && (
-                <a href={vttUrl} download="subtitles.vtt" className="btn btn-primary">
-                  Download .VTT
+              {srtUrl && (
+                <a href={srtUrl} download="subtitles.srt" className="btn btn-primary">
+                  Download .SRT
                 </a>
               )}
             </div>
